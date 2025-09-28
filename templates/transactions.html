@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transaction History</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+body { background: #0e0f1a; color: #fff; padding: 20px; }
+
+h2 { text-align: center; color: #6c7ae0; margin-bottom: 25px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #1c1e2f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+
+th, td { padding: 12px 15px; text-align: center; }
+th { background-color: #2a2c3f; color: #6c7ae0; font-weight: 600; }
+tr:nth-child(even) { background-color: #242639; }
+tr:hover { background-color: #3a3c55; }
+
+a button {
+  margin-top: 20px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #6c7ae0;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  transition: background 0.3s;
+}
+a button:hover { background: #5a68d1; }
+
+.session-timer{
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 16px;
+  background: rgba(108,122,224,0.95);
+  color: #fff;
+  border-radius: 8px;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  font-size: 16px;
+}
+
+@media(max-width:600px){
+  th, td { padding: 10px; font-size: 0.9rem; }
+}
+</style>
+</head>
+<body>
+
+<h2>Transaction History</h2>
+<table>
+  <tr>
+    <th>ID</th>
+    <th>Sender</th>
+    <th>Receiver</th>
+    <th>Amount</th>
+    <th>Timestamp</th>
+  </tr>
+  {% for tx in transactions %}
+  <tr>
+    <td>{{ tx.id }}</td>
+    <td>{{ tx.sender_id }}</td>
+    <td>{{ tx.receiver_id }}</td>
+    <td>{{ tx.amount }}</td>
+    <td>{{ tx.timestamp }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<a href="/dashboard/{{ user_id }}">
+  <button>Back to Dashboard</button>
+</a>
+
+<div class="session-timer">
+  ⏱️ Session expires in <span id="time-left">{{ session_timeout }}</span> seconds
+</div>
+
+<script>
+let timeLeft = {{ session_timeout | default(0) }};
+const timeDisplay = document.getElementById('time-left');
+
+if(timeLeft <= 0){
+  alert("Session expired. Redirecting to login...");
+  window.location.href="/login";
+}
+
+// countdown
+const countdown = setInterval(() => {
+  timeLeft--;
+  timeDisplay.textContent = timeLeft;
+  if(timeLeft <= 0){
+    clearInterval(countdown);
+    alert("Session expired. Redirecting to login...");
+    window.location.href="/logout/{{ user_id }}";
+  }
+}, 1000);
+</script>
+
+</body>
+</html>

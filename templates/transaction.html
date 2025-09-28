@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transfer Money</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: #0e0f1a; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; }
+
+    .transfer-container {
+      background: #1c1e2f;
+      padding: 30px 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .transfer-container h2 {
+      color: #6c7ae0;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .transfer-container form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .transfer-container input {
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #2a2c3f;
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .transfer-container input::placeholder {
+      color: #aaa;
+    }
+
+    .transfer-container button {
+      padding: 12px;
+      border-radius: 8px;
+      background: #6c7ae0;
+      border: none;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .transfer-container button:hover {
+      background: #5a68d1;
+    }
+
+    @media(max-width: 480px){
+      .transfer-container { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="transfer-container">
+    <h2>Transfer Money</h2>
+    <form action="/transfer" method="post">
+      <input type="number" name="sender_id" placeholder="Sender ID" required>
+      <input type="number" name="receiver_id" placeholder="Receiver ID" required>
+      <input type="number" name="amount" placeholder="Amount" required>
+      <input type="password" name="upi_pin" placeholder="Enter UPI PIN" required>
+      <button type="submit">Pay Securely</button>
+    </form>
+  </div>
+
+
+  
+
+</body>
+</html>

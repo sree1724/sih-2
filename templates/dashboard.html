@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeuroBank Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', sans-serif;
+  }
+
+  body {
+    background: #f5f7fa;
+    color: #333;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 250px;
+    background: #0d47a1;
+    display: flex;
+    flex-direction: column;
+    padding: 25px 20px;
+    gap: 25px;
+    position: fixed;
+    height: 100vh;
+    top: 0;
+    left: 0;
+    overflow-y: auto;
+    box-shadow: 4px 0 25px rgba(0, 0, 0, 0.2);
+  }
+  .sidebar h2 {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    color: #fff;
+    text-align: center;
+  }
+  .sidebar a {
+    color: #fff;
+    text-decoration: none;
+    padding: 12px 15px;
+    border-radius: 10px;
+    display: block;
+    transition: 0.3s;
+    font-weight: 500;
+  }
+  .sidebar a:hover,
+  .sidebar .active {
+    background: #1976d2;
+  }
+  .sidebar .profile {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .sidebar .profile img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    margin-bottom: 10px;
+    border: 3px solid #fff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  }
+  .sidebar .profile p {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* Main Content */
+  .main-content {
+    margin-left: 250px;
+    flex: 1;
+    padding: 35px 40px;
+  }
+
+  /* Adjusted Grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 0.8fr 1.8fr; /* ✅ Balance card smaller, Quick Actions larger */
+    grid-gap: 25px;
+    margin-bottom: 30px;
+  }
+
+  .card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(33, 150, 243, 0.15);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 30px rgba(33, 150, 243, 0.25);
+  }
+  .card h3 {
+    font-size: 1.3rem;
+    margin-bottom: 12px;
+    color: #0d47a1;
+  }
+  .card p {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1976d2;
+  }
+
+  /* Buttons */
+.buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1; /* Reduced gap from 15px to 8px */
+  margin-top: 25px;
+  justify-content: space-between;
+}
+
+.buttons a button {
+  flex: 1; /* All buttons take equal width */
+  padding: 12px 10px; /* Uniform height */
+  border-radius: 10px;
+  background: #1976d2;
+  border: none;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+  box-shadow: 0 4px 15px rgba(25, 118, 210, 0.3);
+  white-space: nowrap;
+}
+
+.buttons a button:hover {
+  background: #1565c0;
+  box-shadow: 0 6px 20px rgba(25, 118, 210, 0.4);
+  transform: translateY(-2px);
+}
+
+
+  /* Session timer */
+  .session-timer {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 14px 20px;
+    background: #1976d2;
+    color: #fff;
+    border-radius: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 15px rgba(25, 118, 210, 0.4);
+    font-size: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .sidebar {
+      width: 80px;
+      padding: 15px 10px;
+    }
+    .sidebar h2,
+    .sidebar .profile img,
+    .sidebar .profile p {
+      display: none;
+    }
+    .main-content {
+      margin-left: 80px;
+      padding: 20px;
+    }
+    .cards-grid {
+      grid-template-columns: 1fr;
+    }
+    .buttons {
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .cards-grid {
+      grid-template-columns: 1fr;
+    }
+    .buttons {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h2>NeuroBank</h2>
+  <div class="profile">
+    <img src="/static/my_image1.jpg" alt="User Profile">
+    <p>Welcome, {{ user_id }}!</p>
+  </div>
+  <a class="active" href="#">Dashboard</a>
+  <a href="/transactions/{{ user_id }}">Transactions</a>
+  <a href="/transfer/{{ user_id }}">Transfer</a>
+  <a href="/logout/{{ user_id }}">Logout</a>
+</div>
+
+<div class="main-content">
+  <div class="cards-grid">
+    <div class="card">
+      <h3>Balance Overview</h3>
+      <p>₹{{ balance }}</p>
+    </div>
+    <div class="card">
+      <h3>Quick Actions</h3>
+      <div class="buttons">
+        <a href="/transactions/{{ user_id }}"><button>Transaction History</button></a>
+        <a href="/analytics/{{ user_id }}"><button>Analytics</button></a>
+        <a href="/voice-assistant/{{ user_id }}"><button>Voice Assistant</button></a>
+        <a href="/transfer/{{ user_id }}"><button>Make a Transfer</button></a>
+
+         <a href="http://127.0.0.1:7860/"><button>Miscellaneous Payment links detector</button></a>
+        <!-- navbar -->
+
+
+<!-- other sections like analytics, transfer -->
+
+
+
+      </div>
+    </div>
+  </div>
+</div>
+<div class="session-timer" data-time="{{ session_timeout }}" data-user="{{ user_id }}">
+  ⏱ Session expires in <span id="time-left">{{ session_timeout }}</span> seconds
+</div>
+
+<script>
+  const timerDiv = document.querySelector('.session-timer');
+  let timeLeft = parseInt(timerDiv.getAttribute('data-time')) || 0;
+  const userId = timerDiv.getAttribute('data-user');
+  const timeDisplay = document.getElementById('time-left');
+
+  if (timeLeft <= 0) {
+    alert("Session expired. Redirecting to login...");
+    window.location.href = "/login";
+  }
+
+  const countdown = setInterval(() => {
+    timeLeft--;
+    timeDisplay.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+      clearInterval(countdown);
+      alert("Session expired. Redirecting to login...");
+      window.location.href = `/logout/${userId}`;
+    }
+  }, 1000);
+</script>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USSD Voice Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+body { background: #0e0f1a; color: #fff; display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 250px;
+  background: linear-gradient(180deg, #1c1e2f, #1a1c2b);
+  display: flex; flex-direction: column;
+  padding: 25px 20px; gap: 25px;
+  position: fixed; height: 100vh; top: 0; left: 0; overflow-y: auto;
+}
+.sidebar h2 { font-size: 1.5rem; margin-bottom: 20px; color: #6c7ae0; }
+.sidebar a { color: #fff; text-decoration: none; padding: 12px 15px; border-radius: 10px; display: block; transition: 0.3s; cursor: pointer; }
+.sidebar a:hover, .sidebar .active { background: #2d2f6d; }
+.sidebar .profile { text-align: center; margin-bottom: 20px; }
+.sidebar .profile img { width: 70px; height: 70px; border-radius: 50%; margin-bottom: 10px; border: 2px solid #6c7ae0; }
+
+/* Main content */
+.main-content {
+  margin-left: 250px; flex: 1; padding: 25px 30px;
+}
+
+.card {
+  background: #1c1e2f; padding: 20px; border-radius: 15px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3); margin-bottom: 20px;
+}
+
+.card h2 { color: #6c7ae0; margin-bottom: 15px; }
+.card p { margin-bottom: 10px; font-size: 1rem; }
+.card input[type=number] { padding: 10px; border-radius: 6px; border: none; width: 60px; margin-right: 10px; }
+.card button {
+  padding: 10px 15px; border-radius: 8px; background: #6c7ae0; border: none; color: #fff; font-weight: 600; cursor: pointer; transition: 0.3s;
+}
+.card button:hover { background: #5a68d1; }
+
+#log {
+  height: 200px; overflow:auto; background:#111; color:#fff; padding:10px; border-radius:6px; margin-top: 15px;
+}
+
+/* session timer box */
+.session-timer {
+  position: fixed; bottom: 20px; right: 20px; padding: 12px 16px;
+  background: rgba(108,122,224,0.95); color: #fff; border-radius: 8px;
+  font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.35); font-size: 16px;
+}
+
+@media(max-width: 1024px){
+  .sidebar { width: 70px; padding: 15px 10px; }
+  .sidebar h2, .sidebar .profile img, .sidebar .profile p { display: none; }
+  .main-content { margin-left: 70px; padding: 20px; }
+}
+@media(max-width: 480px){
+  .card input[type=number] { width: 100%; margin-bottom: 10px; }
+  .card button { width: 100%; margin-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="profile">
+    <img src="/static/my_image1.jpg" alt="User Profile">
+    <p>Welcome, {{ user_id }}!</p>
+  </div>
+  <a href="/dashboard/{{ user_id }}">Dashboard</a>
+  <a href="/transactions/{{ user_id }}">Transactions</a>
+  <a href="/transfer/{{ user_id }}">Transfer</a>
+  <a class="active" href="#">Voice Assistant</a>
+  <a href="/logout/{{ user_id }}">Logout</a>
+</div>
+
+<div class="main-content">
+  <div class="card">
+    <h2>USSD Voice Menu</h2>
+    <p>Enter a number: <b>1</b> for Balance, <b>2</b> for Last Transaction, 
+       <b>3</b> for Transfer, <b>4</b> to Exit.</p>
+    <p>Logged in as user: <strong id="userId">{{ user_id }}</strong></p>
+
+    <div style="margin-top:12px;">
+      <input type="number" id="choice" min="1" max="4" placeholder="Enter option (1-4)">
+      <button id="submitBtn">Submit</button>
+      <a href="/dashboard/{{ user_id }}"><button>Back to Dashboard</button></a>
+    </div>
+
+    <div class="status" id="status" style="margin-top:12px; padding:8px; background:#242639; border-radius:6px;">Status: idle</div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<div class="session-timer">
+  ⏱️ Session expires in <span id="time-left">{{ session_timeout }}</span> seconds
+</div>
+
+<script>
+(() => {
+const synth = window.speechSynthesis;
+const statusEl = document.getElementById('status');
+const logEl = document.getElementById('log');
+const userId = parseInt(document.getElementById('userId').innerText);
+const choiceInput = document.getElementById('choice');
+const submitBtn = document.getElementById('submitBtn');
+
+let step = 'main_menu';
+let pendingTransfer = { receiver:null, password:null, amount:null };
+
+function log(msg){
+  const t=new Date().toLocaleTimeString();
+  logEl.innerHTML += `[${t}] ${msg}<br>`;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function speak(text){
+  log('Assistant: ' + text);
+  if(!synth) return;
+  const ut = new SpeechSynthesisUtterance(text);
+  ut.lang = 'en-IN';
+  synth.speak(ut);
+}
+
+async function handleUSSD(num){
+  switch(step){
+    case 'main_menu':
+      if(num===1) { await checkBalance(); }
+      else if(num===2) { await lastTransaction(); }
+      else if(num===3) { step='transfer_receiver'; speak('Enter receiver ID as the next number.'); }
+      else if(num===4) { speak('Exiting.'); setTimeout(()=>window.location.href=`/dashboard/${userId}`,1000); }
+      else { speak('Invalid option. Enter 1, 2, 3 or 4.'); }
+      break;
+
+    case 'transfer_receiver':
+      pendingTransfer.receiver=num;
+      step='transfer_password';
+      speak('Enter your password as the next number.');
+      break;
+
+    case 'transfer_password':
+      pendingTransfer.password=num;
+      step='transfer_amount';
+      speak('Enter amount to transfer.');
+      break;
+
+    case 'transfer_amount':
+      pendingTransfer.amount=num;
+      await confirmTransfer();
+      break;
+
+    case 'transfer_confirm':
+      if(num===1){ await doTransfer(); }
+      else { speak('Transfer cancelled.'); reset(); }
+      break;
+  }
+}
+
+async function checkBalance(){
+  speak('Checking your balance...');
+  try{
+    const resp = await fetch('/api/voice/check_balance',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user_id:userId})
+    });
+    const j = await resp.json();
+    if(j.status==='ok') speak(`Your balance is ${j.balance} rupees.`);
+    else speak('Unable to fetch balance.');
+  } catch(e){ log(e); speak('Network error.'); }
+  reset();
+}
+
+async function lastTransaction(){
+  speak('Fetching your last transaction...');
+  try{
+    const resp = await fetch('/api/voice/last_transaction',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user_id:userId})
+    });
+    const j = await resp.json();
+    if(j.status==='ok' && j.transaction){
+      const t=j.transaction; 
+      const sentOrRecv=(t.sender_id==userId)?'Sent':'Received';
+      speak(`${sentOrRecv} ${t.amount} rupees ${sentOrRecv==='Sent'?'to':'from'} user ${sentOrRecv==='Sent'?t.receiver_id:t.sender_id}.`);
+    } else { speak('No recent transactions found.'); }
+  } catch(e){ log(e); speak('Network error.'); }
+  reset();
+}
+
+async function confirmTransfer(){
+  speak(`Confirm transfer of ${pendingTransfer.amount} rupees to user ${pendingTransfer.receiver}. Enter 1 to confirm, 2 to cancel.`);
+  step='transfer_confirm';
+}
+
+async function doTransfer(){
+  try{
+    const payload={sender_id:userId,receiver_id:pendingTransfer.receiver,
+                   amount:pendingTransfer.amount,password:pendingTransfer.password};
+    const resp=await fetch('/api/voice/transfer',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const j=await resp.json();
+    if(j.status==='ok') speak(j.message);
+    else speak('Transfer failed.');
+  } catch(e){ log(e); speak('Network error.'); }
+  reset();
+}
+
+function reset(){
+  pendingTransfer={receiver:null,password:null,amount:null};
+  step='main_menu';
+  speak('Enter 1 for balance, 2 for last transaction, 3 for transfer, 4 to exit.');
+}
+
+submitBtn.addEventListener('click', ()=>{
+  const num=parseInt(choiceInput.value);
+  choiceInput.value='';
+  if(!isNaN(num)) handleUSSD(num);
+  else speak('Please enter a valid number.');
+});
+
+// session timer countdown
+let timeLeft = {{ session_timeout | default(0) }};
+const timeDisplay = document.getElementById('time-left');
+if(timeLeft<=0){ window.location.href="/login"; }
+
+const countdown = setInterval(()=>{
+  timeLeft--;
+  timeDisplay.textContent=timeLeft;
+  if(timeLeft<=0){ clearInterval(countdown); window.location.href="/logout/{{ user_id }}"; }
+},1000);
+
+speak('Voice assistant started. Enter 1 for balance, 2 for last transaction, 3 for transfer, 4 to exit.');
+})();
+</script>
+
+</body>
+</html>

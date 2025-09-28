@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      background: #ffffff;
+      padding: 50px 20px;
+    }
+    .dashboard-container {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 30px rgba(0, 123, 255, 0.4);
+      max-width: 900px;
+      width: 100%;
+      text-align: center;
+      transition: 0.3s;
+    }
+    .dashboard-container:hover {
+      box-shadow: 0 0 45px rgba(0, 123, 255, 0.6);
+      transform: translateY(-4px);
+    }
+    h2 {
+      color: #007bff;
+      font-size: 2rem;
+      margin-bottom: 25px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 12px;
+      text-align: center;
+      font-size: 1rem;
+    }
+    th {
+      background: #f1f5ff;
+      color: #007bff;
+      font-weight: 600;
+    }
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+    tr:hover {
+      background: #eef5ff;
+    }
+    input[type="number"] {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      width: 100px;
+      transition: 0.3s;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 8px rgba(0, 123, 255, 0.6);
+    }
+    button {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #0056b3;
+      box-shadow: 0 0 12px rgba(0, 123, 255, 0.7);
+    }
+    .logout-btn {
+      display: inline-block;
+      margin-top: 20px;
+      background: transparent;
+      color: #007bff;
+      border: 2px solid #007bff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+    .logout-btn:hover {
+      background: #007bff;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 123, 255, 0.6);
+    }
+    @media (max-width: 768px) {
+      table, th, td {
+        font-size: 0.9rem;
+      }
+      input[type="number"] {
+        width: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <h2>Admin Dashboard</h2>
+    <table>
+      <tr>
+        <th>User ID</th>
+        <th>Name</th>
+        <th>Balance</th>
+        <th>Add Amount</th>
+      </tr>
+      {% for user in users %}
+      <tr>
+        <td>{{ user[0] }}</td>
+        <td>{{ user[1] }}</td>
+        <td>{{ user[2] }}</td>
+        <td>
+          <form method="post" action="/admin_add_amount">
+            <input type="hidden" name="user_id" value="{{ user[0] }}">
+            <input type="number" name="amount" step="0.01" required>
+            <button type="submit">Add</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <a href="/admin_logout" class="logout-btn">Logout</a>
+  </div>
+</body>
+</html>
